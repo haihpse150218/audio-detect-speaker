@@ -1,8 +1,36 @@
 """Speaker diarization via pyannote.audio. Returns Turns."""
 
+import wave
+
 
 class MissingTokenError(RuntimeError):
     """Raised when no HuggingFace token is available."""
+
+
+def _load_waveform(wav_path):
+    """Load a 16-bit PCM WAV into a pyannote audio dict.
+
+    Reading the audio ourselves and handing pyannote an in-memory
+    {"waveform", "sample_rate"} dict avoids its torchcodec backend, which on
+    Windows needs the shared-DLL ffmpeg build we don't ship. Our pipeline
+    always feeds a 16kHz mono PCM wav (produced by audio_io.to_wav), so the
+    simple stdlib `wave` reader is sufficient.
+    """
+    import numpy as np
+    import torch
+
+    with wave.open(wav_path, "rb") as w:
+        n_channels = w.getnchannels()
+        sample_rate = w.getframerate()
+        raw = w.readframes(w.getnframes())
+
+    data = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    if n_channels > 1:
+        data = data.reshape(-1, n_channels).T  # (channel, time)
+    else:
+        data = data.reshape(1, -1)
+    waveform = torch.from_numpy(data.copy())
+    return {"waveform": waveform, "sample_rate": sample_rate}
 
 
 def diarize(wav_path, hf_token, num_speakers=None, device="auto"):
@@ -23,7 +51,7 @@ def diarize(wav_path, hf_token, num_speakers=None, device="auto"):
 
     pipeline = Pipeline.from_pretrained(
         "pyannote/speaker-diarization-3.1",
-        use_auth_token=hf_token,
+        token=hf_token,
     )
 
     resolved = _resolve_device(device)
@@ -35,7 +63,10 @@ def diarize(wav_path, hf_token, num_speakers=None, device="auto"):
     if num_speakers is not None:
         kwargs["num_speakers"] = num_speakers
 
-    annotation = pipeline(wav_path, **kwargs)
+    result = pipeline(_load_waveform(wav_path), **kwargs)
+    # pyannote 4.x returns a DiarizeOutput wrapper; 3.x returns the Annotation
+    # directly. Unwrap to the Annotation either way.
+    annotation = getattr(result, "speaker_diarization", result)
 
     turns = []
     for segment, _track, speaker in annotation.itertracks(yield_label=True):
