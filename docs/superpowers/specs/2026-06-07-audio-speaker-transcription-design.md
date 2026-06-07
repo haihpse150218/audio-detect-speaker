@@ -155,6 +155,9 @@ Yêu cầu hệ thống: **ffmpeg** cài sẵn (không qua pip).
 1. Cài ffmpeg.
 2. Tạo HuggingFace token miễn phí.
 3. Vào trang `pyannote/speaker-diarization-3.1` bấm đồng ý điều khoản.
+https://huggingface.co/pyannote/speaker-diarization-3.1
+https://huggingface.co/pyannote/segmentation-3.0
+https://huggingface.co/pyannote/speaker-diarization-community-1
 4. Bỏ token vào file `.env` (`HF_TOKEN=...`).
 5. `pip install -r requirements.txt`.
 ```
