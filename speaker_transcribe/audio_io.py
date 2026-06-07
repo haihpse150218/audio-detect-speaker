@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import tempfile
 
 
 class FfmpegNotFoundError(RuntimeError):
@@ -28,7 +29,7 @@ def to_wav(path, outdir=None):
     _ensure_ffmpeg()
 
     base = os.path.splitext(os.path.basename(path))[0]
-    target_dir = outdir if outdir else os.path.dirname(os.path.abspath(path))
+    target_dir = outdir if outdir else tempfile.gettempdir()
     os.makedirs(target_dir, exist_ok=True)
     out_path = os.path.join(target_dir, f"{base}.16k.wav")
 
