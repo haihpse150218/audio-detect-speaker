@@ -31,6 +31,8 @@ def parse_args(argv=None):
     p.add_argument("--device", default="auto",
                    choices=["auto", "cpu", "cuda"],
                    help="Compute device (default: auto).")
+    p.add_argument("--quiet", action="store_true",
+                   help="Suppress progress output (shown by default).")
     return p.parse_args(argv)
 
 
@@ -53,6 +55,7 @@ def main(argv=None):
             model_size=args.model,
             device=args.device,
             num_speakers=args.speakers,
+            progress=not args.quiet,
         )
     except FileNotFoundError as e:
         print(f"Error: {e}", file=sys.stderr)

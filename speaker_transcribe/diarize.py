@@ -33,7 +33,7 @@ def _load_waveform(wav_path):
     return {"waveform": waveform, "sample_rate": sample_rate}
 
 
-def diarize(wav_path, hf_token, num_speakers=None, device="auto"):
+def diarize(wav_path, hf_token, num_speakers=None, device="auto", progress=False):
     """Diarize a wav file. Returns list of {"start", "end", "speaker"}.
 
     hf_token: HuggingFace access token (model gated).
@@ -63,7 +63,14 @@ def diarize(wav_path, hf_token, num_speakers=None, device="auto"):
     if num_speakers is not None:
         kwargs["num_speakers"] = num_speakers
 
-    result = pipeline(_load_waveform(wav_path), **kwargs)
+    audio = _load_waveform(wav_path)
+    if progress:
+        # pyannote ships a hook that prints per-step progress bars to stderr.
+        from pyannote.audio.pipelines.utils.hook import ProgressHook
+        with ProgressHook() as hook:
+            result = pipeline(audio, hook=hook, **kwargs)
+    else:
+        result = pipeline(audio, **kwargs)
     # pyannote 4.x returns a DiarizeOutput wrapper; 3.x returns the Annotation
     # directly. Unwrap to the Annotation either way.
     annotation = getattr(result, "speaker_diarization", result)

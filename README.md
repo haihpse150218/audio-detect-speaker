@@ -36,6 +36,11 @@ Outputs `output/meeting.txt`, `output/meeting.json`, `output/meeting.srt`.
 | `--outdir` | output directory | ./output |
 | `--speakers` | exact speaker count if known | auto |
 | `--device` | auto/cpu/cuda | auto |
+| `--quiet` | suppress progress output (shown by default) | off |
+
+Progress (transcription % and pyannote step bars) prints to **stderr** by
+default — handy for long files. Add `--quiet` to silence it. Output files are
+written to stdout/disk unaffected, so `--quiet` is safe for scripting.
 
 ## Output example (.txt)
 
